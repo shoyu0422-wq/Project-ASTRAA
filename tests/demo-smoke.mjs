@@ -28,7 +28,7 @@ try {
     const canvas = document.querySelector("#viewport canvas");
     return canvas && canvas.width > 0 && canvas.height > 0;
   });
-  if (await page.locator("#skill").innerText() !== "堅定號令") throw new Error("Hero combat trait did not render.");
+  if (await page.locator("#unitRoster .roster-unit").count() !== 3) throw new Error("Squad roster should show all three allied units.");\n  await page.getByRole("button", { name: "選擇盾衛・布蘭" }).click();\n  if (await page.locator("#name").innerText() !== "盾衛・布蘭") throw new Error("Roster selection did not switch to the shield unit.");\n  if (await page.locator("#skill").innerText() !== "盾牆防禦") throw new Error("Shield unit trait did not update after roster selection.");\n  await page.getByRole("button", { name: "選擇隊長・雷恩" }).click();\n  if (await page.locator("#skill").innerText() !== "堅定號令") throw new Error("Hero selection did not restore hero trait.");\n  if (await page.locator("#skill").innerText() !== "堅定號令") throw new Error("Hero combat trait did not render.");
   if (await page.locator("#skillNote").innerText() !== "每場戰鬥一次，提升全隊士氣 18 點。") throw new Error("Hero combat trait description mismatch.");
   if (await page.locator("#name").innerText() !== "隊長・雷恩") {
     throw new Error("Initial selected unit did not render correctly.");
