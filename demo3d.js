@@ -107,7 +107,7 @@ function move(u,x,y){
 let orbitPointer=null,lastPointer={x:0,y:0},orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length();
 renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
 renderer.domElement.addEventListener("pointerdown",e=>{
-  if(e.button!==2)return;
+  if(e.button!==2&&e.pointerType!=="touch")return;
   orbitPointer=e.pointerId;lastPointer={x:e.clientX,y:e.clientY};
   renderer.domElement.setPointerCapture(e.pointerId);
 });
