@@ -21,6 +21,7 @@ try {
 
   await page.goto("http://127.0.0.1:4173/demo3d.html", { waitUntil: "networkidle" });
   await page.waitForSelector("#viewport canvas");
+  await page.locator("#cameraReset").click();
   await page.waitForFunction(() => {
     const canvas = document.querySelector("#viewport canvas");
     return canvas && canvas.width > 0 && canvas.height > 0;
