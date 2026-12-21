@@ -1,4 +1,4 @@
-name: ASTRA Architecture
+name: ASTRA Architecture and Demo Smoke Test
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  architecture:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,5 +19,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Validate assembly boundaries and package manifest
         run: python tools/validate_architecture.py
+      - name: Validate 3D demo JavaScript syntax
+        run: node --input-type=module --check < demo3d.js
+      - name: Install browser test dependency
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run 3D demo browser smoke test
+        run: node tests/demo-smoke.mjs
