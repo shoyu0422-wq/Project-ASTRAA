@@ -38,9 +38,12 @@ try {
   await page.locator("#end").click();
   await page.waitForFunction(() => document.querySelector("#phase")?.textContent === "我方行動" &&
     document.querySelector("#turn")?.textContent === "02", { timeout: 12000 });
+  await page.locator("#end").click();
+  await page.waitForFunction(() => document.querySelector("#turn")?.textContent === "03", { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("攻擊"), { timeout: 5000 });
   if (errors.length) throw new Error(errors.join("\n"));
 
-  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, and enemy turn completed.");
+  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and enemy attacks were logged.");
 } finally {
   if (browser) await browser.close();
   server.kill();
