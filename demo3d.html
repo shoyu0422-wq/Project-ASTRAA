@@ -11,7 +11,8 @@
 <body>
 <main class="app">
 <header><div><p class="eyebrow">PROJECT ASTRA / PROTOTYPE 003</p><h1>灰燼邊境 <small>3D TACTICAL BATTLE</small></h1></div><div class="turn"><span>回合</span><b id="turn">01</b><em id="phase">我方行動</em></div></header>
-<section class="layout"><div class="stage"><div id="viewport" aria-label="3D 戰棋戰場"></div><div class="legend"><span><i class="ally"></i>我方</span><span><i class="enemy"></i>敵軍</span><span><i class="high"></i>高地</span></div><div class="hint" id="hint">選擇角色移動或攻擊。右鍵或觸控拖曳旋轉鏡頭，滾輪縮放。</div></div>
+<section class="layout"><div class="stage"><div id="viewport" aria-label="3D 戰棋戰場"></div><div class="legend"><span><i class="ally"></i>我方</span><span><i class="enemy"></i>敵軍</span><span><i class="high"></i>高地</span></div><div class="hint" id="hint">選擇角色移動或攻擊。右鍵或觸控拖曳旋轉鏡頭，滾輪縮放。</div>
+<div class="battle-result" id="battleResult" hidden role="status" aria-live="polite"><p class="eyebrow">BATTLE RESULT</p><h2 id="resultTitle">戰鬥勝利</h2><p id="resultMessage">敵軍已撤退。</p><button id="resultRestart" type="button">再次出擊</button></div></div>
 <aside><section class="card"><p class="eyebrow">SELECTED UNIT</p><h2 id="name">隊長・雷恩</h2><p id="role">傭兵隊長 / 劍士</p><div class="row"><span>生命</span><b id="hp">24 / 24</b></div><div class="meter"><i id="hpbar"></i></div><div class="row"><span>攻擊</span><b id="atk">7</b></div><div class="row"><span>移動</span><b id="move">3</b></div><div class="row"><span>本回合行動</span><b id="unitStatus">可移動・可攻擊</b></div></section>
 <section class="card"><div class="row"><span>部隊士氣</span><b id="morale">82</b></div><div class="meter morale"><i id="moraleBar"></i></div><p id="moraleNote">隊伍保持穩定。</p></section>
 <section class="card log"><p class="eyebrow">BATTLE LOG</p><div id="log" aria-live="polite"></div></section>
