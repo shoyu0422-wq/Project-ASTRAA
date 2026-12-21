@@ -72,13 +72,27 @@ function playStrike(attacker,target,amount){
   arc.position.set(mid.x,1.12+(heights[target.y][target.x]*.1),mid.z);
   arc.rotation.set(.15,Math.atan2(target.x-attacker.x,target.y-attacker.y),-.25);
   scene.add(arc);
+  let projectile=null;
+  if(attacker.type==="scout"){
+    projectile=new THREE.Group();
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.58,8),mat(0xc99b58,.45,.25));
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.2,8),mat(0xd9e2e4,.28,.7));
+    tip.position.y=.38;
+    projectile.add(shaft,tip);
+    const from=attacker.group.position.clone();from.y+=.92;
+    const to=target.group.position.clone();to.y+=.92;
+    projectile.position.copy(from);
+    projectile.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.clone().sub(from).normalize());
+    projectile.userData={from,to};
+    scene.add(projectile);
+  }
   const flash=new THREE.PointLight(0x76d8ff,3,3);flash.position.copy(target.group.position);flash.position.y+=1;scene.add(flash);
   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=128;
   const c=canvas.getContext("2d");c.font="bold 76px sans-serif";c.textAlign="center";c.lineWidth=9;c.strokeStyle="#10212b";c.strokeText("-"+amount,128,88);c.fillStyle="#fff0b5";c.fillText("-"+amount,128,88);
   const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.copy(target.group.position);sprite.position.y+=1.9;sprite.scale.set(1.15,.58,1);scene.add(sprite);
   const born=performance.now();
-  function tick(now){const t=Math.min(1,(now-born)/430);const turn=Math.min(1,t*4);attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.85;arc.scale.setScalar(.7+t*.75);arc.material.opacity=1-t;flash.intensity=3*(1-t);sprite.position.y+=.006;sprite.material.opacity=1-t;if(t<1)requestAnimationFrame(tick);else{attacker.group.rotation.y=facing;scene.remove(arc,flash,sprite);arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose()}}
+  function tick(now){const t=Math.min(1,(now-born)/430);const turn=Math.min(1,t*4);attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.85;arc.scale.setScalar(.7+t*.75);arc.material.opacity=1-t;if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight)}flash.intensity=3*(1-t);sprite.position.y+=.006;sprite.material.opacity=1-t;if(t<1)requestAnimationFrame(tick);else{attacker.group.rotation.y=facing;scene.remove(arc,flash,sprite);if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose()}}
   requestAnimationFrame(tick);
 }
 function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;playStrike(a,t,a.atk+bonus);damage(a,t);a.acted=true;update();return true}
