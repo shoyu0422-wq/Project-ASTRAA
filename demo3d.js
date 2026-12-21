@@ -243,6 +243,6 @@ function enemyTurn(){
   }
   setTimeout(step,300);
 }
-document.getElementById("end").onclick=enemyTurn;document.getElementById("reset").onclick=setup;
+document.getElementById("end").onclick=enemyTurn;document.getElementById("reset").onclick=setup;document.getElementById("resultRestart").onclick=setup;
 function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();setup();
 function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
