@@ -41,10 +41,10 @@ try {
     document.querySelector("#turn")?.textContent === "02", { timeout: 12000 });
   await page.locator("#end").click();
   await page.waitForFunction(() => document.querySelector("#turn")?.textContent === "03", { timeout: 15000 });
-  await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("攻擊"), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("沿地形路線接近"), { timeout: 15000 });
   if (errors.length) throw new Error(errors.join("\n"));
 
-  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and enemy attacks were logged.");
+  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and terrain-aware enemy movement was logged.");
 } finally {
   if (browser) await browser.close();
   server.kill();
