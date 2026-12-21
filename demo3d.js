@@ -122,6 +122,8 @@ function move(u,x,y){
   return true;
 }
 let orbitPointer=null,lastPointer={x:0,y:0},orbitStart={x:0,y:0},orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length();
+const defaultCamera={theta:orbitTheta,phi:orbitPhi,radius:cameraRadius};
+document.getElementById("cameraReset").onclick=()=>{orbitTheta=defaultCamera.theta;orbitPhi=defaultCamera.phi;cameraRadius=defaultCamera.radius;camera.position.set(cameraRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),cameraRadius*Math.cos(orbitPhi),cameraRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));camera.lookAt(0,0,0)};
 renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
 renderer.domElement.addEventListener("pointerdown",e=>{
   if(e.button!==2&&e.pointerType!=="touch")return;
