@@ -104,6 +104,29 @@ function move(u,x,y){
   animateAlongPath(u,path,()=>{log(names[u.type]+"沿安全路線移動至（"+(x+1)+", "+(y+1)+"）。");update()});
   return true;
 }
+let orbitPointer=null,lastPointer={x:0,y:0},orbitTheta=Math.atan2(camera.position.x,camera.position.z),orbitPhi=Math.acos(camera.position.y/ camera.position.length()),cameraRadius=camera.position.length();
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("pointerdown",e=>{
+  if(e.button!==2)return;
+  orbitPointer=e.pointerId;lastPointer={x:e.clientX,y:e.clientY};
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(orbitPointer!==e.pointerId)return;
+  orbitTheta-=(e.clientX-lastPointer.x)*.008;
+  orbitPhi=Math.max(.35,Math.min(1.25,orbitPhi+(e.clientY-lastPointer.y)*.006));
+  lastPointer={x:e.clientX,y:e.clientY};
+  camera.position.set(cameraRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),cameraRadius*Math.cos(orbitPhi),cameraRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));
+  camera.lookAt(0,0,0);
+});
+function stopOrbit(e){if(orbitPointer===e.pointerId){orbitPointer=null;if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId)}}
+renderer.domElement.addEventListener("pointerup",stopOrbit);
+renderer.domElement.addEventListener("pointercancel",stopOrbit);
+renderer.domElement.addEventListener("wheel",e=>{
+  e.preventDefault();cameraRadius=Math.max(9,Math.min(23,cameraRadius+e.deltaY*.012));
+  camera.position.set(cameraRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),cameraRadius*Math.cos(orbitPhi),cameraRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));
+  camera.lookAt(0,0,0);
+},{passive:false});
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener("pointerdown",e=>{if(over||phase!=="ally"||busy)return;const r=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(pickables,true);if(!hits.length)return;let obj=hits[0].object,u=obj.userData.unit;if(u?.alive){if(u.team==="ally"){selected=u;update();return}if(attack(selected,u))return;log("目標超出攻擊距離。");return}let tile=obj;while(tile&&!tile.userData?.kind)tile=tile.parent;if(tile?.userData?.kind==="tile"){const {x,y}=tile.userData;if(!move(selected,x,y))log("該位置無法移動。") }});
 document.getElementById("attack").onclick=()=>{const t=units.filter(u=>u.alive&&u.team==="enemy"&&distance(selected,u.x,u.y)<=selected.range).sort((a,b)=>distance(selected,a.x,a.y)-distance(selected,b.x,b.y))[0];if(!t)log("目前沒有可攻擊的敵人。");else attack(selected,t)};
 document.getElementById("command").onclick=()=>{
@@ -119,6 +142,7 @@ function enemyTurn(){
   busy=true;phase="enemy";update();
   const enemies=units.filter(u=>u.alive&&u.team==="enemy");let i=0;
   function finish(){
+    if(over){busy=false;update();return}
     turn++;units.filter(u=>u.alive&&u.team==="ally").forEach(u=>{u.moved=false;u.acted=false});
     phase="ally";busy=false;log("第 "+turn+" 回合開始。我方行動。");update();
   }
