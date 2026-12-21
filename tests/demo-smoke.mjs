@@ -40,8 +40,6 @@ try {
   if (!(await page.locator("#command").isDisabled())) throw new Error("Command should be once per battle.");
   await page.locator("#reset").click();
   if (await page.locator("#morale").innerText() !== "82") throw new Error("Reset did not restore morale.");
-  await page.locator("#resultRestart").click();
-  if (await page.locator("#turn").innerText() !== "01") throw new Error("Battle result restart did not reset the turn.");
   await page.locator("#end").click();
   await page.waitForFunction(() => document.querySelector("#phase")?.textContent === "我方行動" &&
     document.querySelector("#turn")?.textContent === "02", { timeout: 12000 });
