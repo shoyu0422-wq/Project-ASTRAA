@@ -28,12 +28,18 @@ try {
   if (await page.locator("#name").innerText() !== "隊長・雷恩") {
     throw new Error("Initial selected unit did not render correctly.");
   }
+  if (await page.locator("#morale").innerText() !== "82") throw new Error("Initial morale mismatch.");
+  await page.locator("#command").click();
+  if (await page.locator("#morale").innerText() !== "100") throw new Error("Morale command failed.");
+  if (!(await page.locator("#command").isDisabled())) throw new Error("Command should be once per battle.");
+  await page.locator("#reset").click();
+  if (await page.locator("#morale").innerText() !== "82") throw new Error("Reset did not restore morale.");
   await page.locator("#end").click();
   await page.waitForFunction(() => document.querySelector("#phase")?.textContent === "我方行動" &&
     document.querySelector("#turn")?.textContent === "02", { timeout: 12000 });
   if (errors.length) throw new Error(errors.join("\n"));
 
-  console.log("3D demo smoke test passed: WebGL canvas rendered and enemy turn completed.");
+  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, and enemy turn completed.");
 } finally {
   if (browser) await browser.close();
   server.kill();
