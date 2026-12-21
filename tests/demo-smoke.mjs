@@ -1,0 +1,51 @@
+import { spawn } from "node:child_process";
+import { chromium } from "playwright";
+
+const server = spawn("python", ["-m", "http.server", "4173"], {
+  stdio: "ignore",
+  detached: false
+});
+let browser;
+try {
+  await new Promise(resolve => setTimeout(resolve, 1200));
+  browser = await chromium.launch({
+    headless: true,
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl"]
+  });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  await page.goto("http://127.0.0.1:4173/demo3d.html", { waitUntil: "networkidle" });
+  await page.waitForSelector("#viewport canvas");
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector("#viewport canvas");
+    return canvas && canvas.width > 0 && canvas.height > 0;
+  });
+  if (await page.locator("#name").innerText() !== "隊長・雷恩") {
+    throw new Error("Initial selected unit did not render correctly.");
+  }
+  if (await page.locator("#morale").innerText() !== "82") throw new Error("Initial morale mismatch.");
+  if (!(await page.locator("#guard").isDisabled())) throw new Error("Guard stance should only be available to the shield unit.");
+  await page.locator("#command").click();
+  if (await page.locator("#morale").innerText() !== "100") throw new Error("Morale command failed.");
+  if (await page.locator("#unitStatus").innerText() !== "行動已使用") throw new Error("Unit action status did not update after command.");
+  if (!(await page.locator("#command").isDisabled())) throw new Error("Command should be once per battle.");
+  await page.locator("#reset").click();
+  if (await page.locator("#morale").innerText() !== "82") throw new Error("Reset did not restore morale.");
+  await page.locator("#end").click();
+  await page.waitForFunction(() => document.querySelector("#phase")?.textContent === "我方行動" &&
+    document.querySelector("#turn")?.textContent === "02", { timeout: 12000 });
+  await page.locator("#end").click();
+  await page.waitForFunction(() => document.querySelector("#turn")?.textContent === "03", { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("沿地形路線接近"), { timeout: 15000 });
+  if (errors.length) throw new Error(errors.join("\n"));
+
+  console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and terrain-aware enemy movement was logged.");
+} finally {
+  if (browser) await browser.close();
+  server.kill();
+}
