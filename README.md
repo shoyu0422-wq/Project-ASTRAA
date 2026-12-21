@@ -41,3 +41,17 @@ python -m http.server 8000
 ```
 
 Open `http://localhost:8000/demo3d.html`. A modern browser with WebGL support and internet access is required.
+
+## Publish the live demo
+
+The repository includes a GitHub Actions Pages deployment workflow. The connected GitHub integration cannot create the repository's Pages site because that operation requires repository administration permission.
+
+One-time owner setup:
+1. Open **Settings → Pages** in this repository.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Re-run the **Publish ASTRA 3D Demo** workflow from the Actions tab, or push a later demo change.
+
+After a successful deployment, the live page will be:
+`https://shoyu0422-wq.github.io/Project-ASTRAA/demo3d.html`
+
+Until that one-time setting is enabled and the deployment succeeds, the live URL is not yet available.
