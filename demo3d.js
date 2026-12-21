@@ -19,7 +19,49 @@ function log(s){const d=document.createElement("div");d.className="entry";d.text
 function distance(a,x,y){return Math.abs(a.x-x)+Math.abs(a.y-y)}
 function at(x,y){return units.find(u=>u.alive&&u.x===x&&u.y===y)}
 function update(){document.getElementById("turn").textContent=String(turn).padStart(2,"0");document.getElementById("phase").textContent=phase==="ally"?"我方行動":"敵方行動";document.getElementById("name").textContent=names[selected.type];document.getElementById("role").textContent=selected.team==="ally"?(selected.type==="hero"?"傭兵隊長 / 劍士":selected.type==="guard"?"傭兵 / 盾衛":"傭兵 / 斥候"):"敵軍";document.getElementById("hp").textContent=selected.hp+" / "+selected.max;document.getElementById("hpbar").style.width=100*selected.hp/selected.max+"%";document.getElementById("atk").textContent=selected.atk;document.getElementById("move").textContent=selected.move;document.getElementById("morale").textContent=morale;document.getElementById("moraleBar").style.width=morale+"%";document.getElementById("moraleNote").textContent=morale<25?"士氣危急，部隊可能潰散。":morale<50?"隊伍動搖，承受壓力。":"隊伍保持穩定。";document.getElementById("end").disabled=over||phase!=="ally"||busy;document.getElementById("attack").disabled=over||phase!=="ally"||busy;document.getElementById("wait").disabled=over||phase!=="ally"||busy;document.getElementById("hint").textContent=over?"戰鬥結束。可重新開始。":phase==="ally"?"點選我方角色，再點藍色格移動或紅色格攻擊。":"敵方正在行動…";drawHighlights()}
-function drawHighlights(){cellMeshes.forEach(t=>{const {x,y}=t.userData,h=heights[y][x],enemy=at(x,y);let c=groundM[h].color.clone();if(phase==="ally"&&selected.alive){if(!selected.moved&&!enemy&&distance(selected,x,y)<=selected.move)c.lerp(new THREE.Color(0x3e9ec9),.42);if(enemy?.team==="enemy"&&!selected.acted&&distance(selected,x,y)<=selected.range)c.lerp(new THREE.Color(0xd85c52),.48)}t.material.color.copy(c)});units.forEach(u=>{u.ring.material.color.set(u===selected?0xffe39a:u.team==="ally"?0x4da6c8:0xb65c50)})}
+function movementCosts(unit){
+  const costs=new Map([[unit.x+","+unit.y,0]]),queue=[{x:unit.x,y:unit.y,cost:0}];
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(queue.length){
+    queue.sort((a,b)=>a.cost-b.cost);
+    const cur=queue.shift();
+    if(cur.cost!==costs.get(cur.x+","+cur.y))continue;
+    for(const [dx,dy] of dirs){
+      const x=cur.x+dx,y=cur.y+dy;
+      if(x<0||x>=W||y<0||y>=H||((x!==unit.x||y!==unit.y)&&at(x,y)))continue;
+      const step=1+Math.max(0,heights[y][x]-heights[cur.y][cur.x]);
+      const cost=cur.cost+step,key=x+","+y;
+      if(cost<=unit.move&&(!costs.has(key)||cost<costs.get(key))){
+        costs.set(key,cost);queue.push({x,y,cost});
+      }
+    }
+  }
+  return costs;
+}
+function findPath(unit,x,y){
+  const start=unit.x+","+unit.y,goal=x+","+y,costs=movementCosts(unit);
+  if(!costs.has(goal)||goal===start)return [];
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]],prev=new Map(),queue=[{x:unit.x,y:unit.y,cost:0}],best=new Map([[start,0]]);
+  while(queue.length){
+    queue.sort((a,b)=>a.cost-b.cost);
+    const cur=queue.shift(),key=cur.x+","+cur.y;
+    if(key===goal)break;
+    if(cur.cost!==best.get(key))continue;
+    for(const [dx,dy] of dirs){
+      const nx=cur.x+dx,ny=cur.y+dy,nkey=nx+","+ny;
+      if(nx<0||nx>=W||ny<0||ny>=H||((nx!==unit.x||ny!==unit.y)&&at(nx,ny)))continue;
+      const next=cur.cost+1+Math.max(0,heights[ny][nx]-heights[cur.y][cur.x]);
+      if(next<=unit.move&&(!best.has(nkey)||next<best.get(nkey))){
+        best.set(nkey,next);prev.set(nkey,key);queue.push({x:nx,y:ny,cost:next});
+      }
+    }
+  }
+  if(!prev.has(goal))return [];
+  const path=[];let key=goal;
+  while(key!==start){const [px,py]=key.split(",").map(Number);path.unshift({x:px,y:py});key=prev.get(key)}
+  return path;
+}
+function drawHighlights(){cellMeshes.forEach(t=>{const {x,y}=t.userData,h=heights[y][x],enemy=at(x,y);let c=groundM[h].color.clone();if(phase==="ally"&&selected.alive){if(!selected.moved&&!selected.acted&&!enemy&&movementCosts(selected).has(x+","+y))c.lerp(new THREE.Color(0x3e9ec9),.42);if(enemy?.team==="enemy"&&!selected.acted&&distance(selected,x,y)<=selected.range)c.lerp(new THREE.Color(0xd85c52),.48)}t.material.color.copy(c)});units.forEach(u=>{u.ring.material.color.set(u===selected?0xffe39a:u.team==="ally"?0x4da6c8:0xb65c50)})}
 function damage(a,t){const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0,d=a.atk+bonus;t.hp=Math.max(0,t.hp-d);log(names[a.type]+"攻擊"+names[t.type]+"，造成 "+d+" 點傷害"+(bonus?"（高地優勢）":"")+"。");if(t.hp===0){t.alive=false;t.group.visible=false;log(names[t.type]+"失去戰力。");if(t.team==="ally"&&t.type!=="hero"){morale=Math.max(0,morale-22);log("傭兵倒下，部隊士氣下降。");if(morale===0){units.filter(u=>u.team==="ally"&&u.type!=="hero"&&u.alive).forEach(u=>{u.alive=false;u.group.visible=false;log(names[u.type]+"士氣崩潰，撤離戰場！")})}}if(t.type==="hero"){over=true;log("隊長倒下！戰鬥失敗。英雄可於戰後復原。")}if(!units.some(u=>u.alive&&u.team==="enemy")){over=true;log("敵軍全數撤退，戰鬥勝利！")}}update()}
 function playStrike(attacker,target,amount){
   const start=attacker.group.rotation.y;
@@ -39,7 +81,23 @@ function playStrike(attacker,target,amount){
   requestAnimationFrame(tick);
 }
 function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;playStrike(a,t,a.atk+bonus);damage(a,t);a.acted=true;update();return true}
-function move(u,x,y){if(u.moved||u.acted||at(x,y)||distance(u,x,y)>u.move)return false;u.x=x;u.y=y;u.moved=true;u.group.position.copy(pos(x,y));u.group.position.y=.11+heights[y][x]*.06;log(names[u.type]+"移動至（"+(x+1)+", "+(y+1)+"）。");update();return true}
+function move(u,x,y){
+  if(u.moved||u.acted||at(x,y))return false;
+  const path=findPath(u,x,y);if(!path.length)return false;
+  u.moved=true;busy=true;update();
+  const points=[{x:u.x,y:u.y},...path];let index=0,started=0,from=u.group.position.clone(),to;
+  function travel(now){
+    if(!started)started=now;
+    const t=Math.min(1,(now-started)/150),ease=t*t*(3-2*t);
+    u.group.position.lerpVectors(from,to,ease);
+    if(t<1){requestAnimationFrame(travel);return}
+    u.x=points[index].x;u.y=points[index].y;index++;
+    if(index>=points.length){busy=false;log(names[u.type]+"沿安全路線移動至（"+(x+1)+", "+(y+1)+"）。");update();return}
+    from=u.group.position.clone();const p=pos(points[index].x,points[index].y);to=new THREE.Vector3(p.x,.11+heights[points[index].y][points[index].x]*.06,p.z);started=0;requestAnimationFrame(travel);
+  }
+  const p=pos(points[1].x,points[1].y);to=new THREE.Vector3(p.x,.11+heights[points[1].y][points[1].x]*.06,p.z);
+  requestAnimationFrame(travel);return true;
+}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener("pointerdown",e=>{if(over||phase!=="ally"||busy)return;const r=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(pickables,true);if(!hits.length)return;let obj=hits[0].object,u=obj.userData.unit;if(u?.alive){if(u.team==="ally"){selected=u;update();return}if(attack(selected,u))return;log("目標超出攻擊距離。");return}let tile=obj;while(tile&&!tile.userData?.kind)tile=tile.parent;if(tile?.userData?.kind==="tile"){const {x,y}=tile.userData;if(!move(selected,x,y))log("該位置無法移動。") }});
 document.getElementById("attack").onclick=()=>{const t=units.filter(u=>u.alive&&u.team==="enemy"&&distance(selected,u.x,u.y)<=selected.range).sort((a,b)=>distance(selected,a.x,a.y)-distance(selected,b.x,b.y))[0];if(!t)log("目前沒有可攻擊的敵人。");else attack(selected,t)};
 document.getElementById("wait").onclick=()=>{if(selected.acted)return;selected.moved=true;selected.acted=true;log(names[selected.type]+"選擇待命。");update()};
