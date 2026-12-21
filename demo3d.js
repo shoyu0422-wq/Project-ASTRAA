@@ -159,7 +159,10 @@ function enemyTurn(){
     if(!targets.length){over=true;busy=false;update();return}
     const target=targets[0];
     if(distance(e,target.x,target.y)<=e.range){
-      damage(e,target);setTimeout(step,460);return;
+      const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
+      playStrike(e,target,e.atk+elevationBonus);
+      damage(e,target);
+      setTimeout(step,460);return;
     }
     const reachable=movementCosts(e);let best=null;
     for(const [key,cost] of reachable){
