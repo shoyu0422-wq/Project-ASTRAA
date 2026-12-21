@@ -159,6 +159,25 @@ document.getElementById("command").onclick=()=>{
   update();
 };
 document.getElementById("wait").onclick=()=>{if(selected.acted)return;selected.moved=true;selected.acted=true;log(names[selected.type]+"選擇待命。");update()};
+function routeCostToAdjacent(unit,target){
+  const start=unit.x+","+unit.y,distances=new Map([[start,0]]),queue=[{x:unit.x,y:unit.y,cost:0}],dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  let best=Infinity;
+  while(queue.length){
+    queue.sort((a,b)=>a.cost-b.cost);
+    const cur=queue.shift(),key=cur.x+","+cur.y;
+    if(cur.cost!==distances.get(key)||cur.cost>=best)continue;
+    if(distance({x:cur.x,y:cur.y},target.x,target.y)===1){best=cur.cost;continue}
+    for(const [dx,dy] of dirs){
+      const x=cur.x+dx,y=cur.y+dy,nextKey=x+","+y;
+      if(x<0||x>=W||y<0||y>=H)continue;
+      const occupant=at(x,y);
+      if(occupant&&occupant!==unit)continue;
+      const step=1+Math.max(0,heights[y][x]-heights[cur.y][cur.x]),cost=cur.cost+step;
+      if(cost<(distances.get(nextKey)??Infinity)){distances.set(nextKey,cost);queue.push({x,y,cost})}
+    }
+  }
+  return best;
+}
 function enemyTurn(){
   if(over||busy)return;
   busy=true;phase="enemy";update();
@@ -171,9 +190,10 @@ function enemyTurn(){
   function step(){
     if(over||i>=enemies.length){finish();return}
     const e=enemies[i++];
-    const targets=units.filter(u=>u.alive&&u.team==="ally").sort((a,b)=>distance(e,a.x,a.y)-distance(e,b.x,b.y));
+    const targets=units.filter(u=>u.alive&&u.team==="ally").map(u=>({unit:u,route:routeCostToAdjacent(e,u),distance:distance(e,u.x,u.y)})).sort((a,b)=>a.route-b.route||a.unit.hp-b.unit.hp||a.distance-b.distance).map(x=>x.unit);
     if(!targets.length){over=true;busy=false;update();return}
     const target=targets[0];
+    if(!Number.isFinite(routeCostToAdjacent(e,target))){log(names[e.type]+"找不到可通行的接敵路線。");setTimeout(step,250);return}
     if(distance(e,target.x,target.y)<=e.range){
       const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
       playStrike(e,target,e.atk+elevationBonus);
