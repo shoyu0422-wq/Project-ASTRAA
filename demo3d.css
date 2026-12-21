@@ -12,3 +12,5 @@
   .card{padding:12px}
   .log #log{max-height:120px}
 }
+
+#cameraReset{background:linear-gradient(135deg,#3b5058,#27383f);border-color:#607b83}
