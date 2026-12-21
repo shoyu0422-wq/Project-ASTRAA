@@ -14,3 +14,5 @@
 }
 
 #cameraReset{background:linear-gradient(135deg,#3b5058,#27383f);border-color:#607b83}
+
+.battle-result{position:absolute;z-index:5;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(88%,390px);padding:24px 22px;text-align:center;background:linear-gradient(145deg,#263b43f5,#111d25f7);border:1px solid #d9b86f;box-shadow:0 18px 70px #000b;backdrop-filter:blur(10px)}.battle-result[hidden]{display:none}.battle-result h2{margin:8px 0;color:#f1d28b;font-size:28px;letter-spacing:.12em}.battle-result>p:not(.eyebrow){color:#c4d0d0;font-size:13px;line-height:1.7}.battle-result button{margin-top:12px;min-width:140px;min-height:44px;background:linear-gradient(135deg,#806637,#4d4029);border-color:#d9b86f;font-size:14px}
