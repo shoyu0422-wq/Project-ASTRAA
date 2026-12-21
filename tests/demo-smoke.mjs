@@ -29,6 +29,7 @@ try {
     throw new Error("Initial selected unit did not render correctly.");
   }
   if (await page.locator("#morale").innerText() !== "82") throw new Error("Initial morale mismatch.");
+  if (!(await page.locator("#guard").isDisabled())) throw new Error("Guard stance should only be available to the shield unit.");
   await page.locator("#command").click();
   if (await page.locator("#morale").innerText() !== "100") throw new Error("Morale command failed.");
   if (!(await page.locator("#command").isDisabled())) throw new Error("Command should be once per battle.");
