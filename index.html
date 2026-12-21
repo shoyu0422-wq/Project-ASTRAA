@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Project ASTRA | Tactical Battle Prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">PROJECT ASTRA / FIELD TEST 001</p><h1>灰燼邊境</h1><p class="subtitle">TACTICAL COMBAT PROTOTYPE</p></div>
+      <div class="turn-card"><span>回合</span><strong id="turn">01</strong><small id="phase">我方行動</small></div>
+    </header>
+    <section class="battle-layout">
+      <div class="board-wrap"><canvas id="board" width="900" height="650" aria-label="戰棋戰場"></canvas><div class="board-hint">選擇我方單位，再點選藍色格移動或紅色格攻擊。</div></div>
+      <aside class="panel">
+        <section class="unit-card"><p class="eyebrow">SELECTED UNIT</p><h2 id="unit-name">隊長・雷恩</h2><p id="unit-role">傭兵隊長 / 劍士</p><div class="stat"><span>生命</span><strong id="hp">24 / 24</strong></div><div class="bar"><i id="hp-bar"></i></div><div class="stat"><span>攻擊</span><strong id="atk">7</strong></div><div class="stat"><span>移動</span><strong id="move">3</strong></div></section>
+        <section class="morale-card"><div class="stat"><span>部隊士氣</span><strong id="morale-value">82</strong></div><div class="bar morale"><i id="morale-bar"></i></div><p id="morale-note">隊伍保持穩定。</p></section>
+        <section class="log-card"><p class="eyebrow">BATTLE LOG</p><div id="log" aria-live="polite"></div></section>
+        <div class="actions"><button id="attack" class="primary">攻擊</button><button id="wait">待命</button><button id="end-turn" class="accent">結束我方回合</button><button id="reset" class="quiet">重新開始</button></div>
+      </aside>
+    </section>
+    <footer><span>ASTRA SYSTEMS TEST</span><span>地形高低差・士氣・傭兵小隊</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
