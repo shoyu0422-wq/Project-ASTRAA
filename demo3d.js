@@ -81,27 +81,69 @@ function playStrike(attacker,target,amount){
   requestAnimationFrame(tick);
 }
 function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;playStrike(a,t,a.atk+bonus);damage(a,t);a.acted=true;update();return true}
+function animateAlongPath(u,path,done=()=>{}){
+  if(!path.length){done();return}
+  busy=true;update();
+  let index=0,started=0,from=u.group.position.clone(),to;
+  const next=()=>{const p=pos(path[index].x,path[index].y);to=new THREE.Vector3(p.x,.11+heights[path[index].y][path[index].x]*.06,p.z);started=0;requestAnimationFrame(travel)};
+  function travel(now){
+    if(!started)started=now;
+    const t=Math.min(1,(now-started)/135),ease=t*t*(3-2*t);
+    u.group.position.lerpVectors(from,to,ease);
+    if(t<1){requestAnimationFrame(travel);return}
+    u.x=path[index].x;u.y=path[index].y;index++;
+    if(index>=path.length){busy=false;update();done();return}
+    from=u.group.position.clone();next();
+  }
+  next();
+}
 function move(u,x,y){
   if(u.moved||u.acted||at(x,y))return false;
   const path=findPath(u,x,y);if(!path.length)return false;
-  u.moved=true;busy=true;update();
-  const points=[{x:u.x,y:u.y},...path];let index=0,started=0,from=u.group.position.clone(),to;
-  function travel(now){
-    if(!started)started=now;
-    const t=Math.min(1,(now-started)/150),ease=t*t*(3-2*t);
-    u.group.position.lerpVectors(from,to,ease);
-    if(t<1){requestAnimationFrame(travel);return}
-    u.x=points[index].x;u.y=points[index].y;index++;
-    if(index>=points.length){busy=false;log(names[u.type]+"沿安全路線移動至（"+(x+1)+", "+(y+1)+"）。");update();return}
-    from=u.group.position.clone();const p=pos(points[index].x,points[index].y);to=new THREE.Vector3(p.x,.11+heights[points[index].y][points[index].x]*.06,p.z);started=0;requestAnimationFrame(travel);
-  }
-  const p=pos(points[1].x,points[1].y);to=new THREE.Vector3(p.x,.11+heights[points[1].y][points[1].x]*.06,p.z);
-  requestAnimationFrame(travel);return true;
+  u.moved=true;
+  animateAlongPath(u,path,()=>{log(names[u.type]+"沿安全路線移動至（"+(x+1)+", "+(y+1)+"）。");update()});
+  return true;
 }
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener("pointerdown",e=>{if(over||phase!=="ally"||busy)return;const r=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(pickables,true);if(!hits.length)return;let obj=hits[0].object,u=obj.userData.unit;if(u?.alive){if(u.team==="ally"){selected=u;update();return}if(attack(selected,u))return;log("目標超出攻擊距離。");return}let tile=obj;while(tile&&!tile.userData?.kind)tile=tile.parent;if(tile?.userData?.kind==="tile"){const {x,y}=tile.userData;if(!move(selected,x,y))log("該位置無法移動。") }});
 document.getElementById("attack").onclick=()=>{const t=units.filter(u=>u.alive&&u.team==="enemy"&&distance(selected,u.x,u.y)<=selected.range).sort((a,b)=>distance(selected,a.x,a.y)-distance(selected,b.x,b.y))[0];if(!t)log("目前沒有可攻擊的敵人。");else attack(selected,t)};
 document.getElementById("wait").onclick=()=>{if(selected.acted)return;selected.moved=true;selected.acted=true;log(names[selected.type]+"選擇待命。");update()};
-function enemyTurn(){if(over||busy)return;busy=true;phase="enemy";update();const enemies=units.filter(u=>u.alive&&u.team==="enemy");let i=0;function step(){if(over||i>=enemies.length){turn++;units.filter(u=>u.alive&&u.team==="ally").forEach(u=>{u.moved=false;u.acted=false});phase="ally";busy=false;log("第 "+turn+" 回合開始。我方行動。");update();return}const e=enemies[i++],targets=units.filter(u=>u.alive&&u.team==="ally").sort((a,b)=>distance(e,a.x,a.y)-distance(e,b.x,b.y));if(!targets.length){over=true;busy=false;update();return}const t=targets[0];if(distance(e,t.x,t.y)<=e.range){damage(e,t);setTimeout(step,380);return}let best=null;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(at(x,y))continue;const d=distance({x,y},t.x,t.y);if(distance(e,x,y)<=e.move&&(!best||d<best.d))best={x,y,d}}if(best){e.x=best.x;e.y=best.y;e.group.position.copy(pos(e.x,e.y));e.group.position.y=.11+heights[e.y][e.x]*.06;if(distance(e,t.x,t.y)<=e.range)damage(e,t)}update();setTimeout(step,420)}setTimeout(step,350)}
+function enemyTurn(){
+  if(over||busy)return;
+  busy=true;phase="enemy";update();
+  const enemies=units.filter(u=>u.alive&&u.team==="enemy");let i=0;
+  function finish(){
+    turn++;units.filter(u=>u.alive&&u.team==="ally").forEach(u=>{u.moved=false;u.acted=false});
+    phase="ally";busy=false;log("第 "+turn+" 回合開始。我方行動。");update();
+  }
+  function step(){
+    if(over||i>=enemies.length){finish();return}
+    const e=enemies[i++];
+    const targets=units.filter(u=>u.alive&&u.team==="ally").sort((a,b)=>distance(e,a.x,a.y)-distance(e,b.x,b.y));
+    if(!targets.length){over=true;busy=false;update();return}
+    const target=targets[0];
+    if(distance(e,target.x,target.y)<=e.range){
+      damage(e,target);setTimeout(step,460);return;
+    }
+    const reachable=movementCosts(e);let best=null;
+    for(const [key,cost] of reachable){
+      const [x,y]=key.split(",").map(Number);
+      if(x===e.x&&y===e.y)continue;
+      const d=distance({x,y},target.x,target.y);
+      const elevation=heights[y][x];
+      if(!best||d<best.d||(d===best.d&&elevation>best.elevation)||(d===best.d&&elevation===best.elevation&&cost<best.cost))
+        best={x,y,d,elevation,cost};
+    }
+    if(!best){setTimeout(step,250);return}
+    const path=findPath(e,best.x,best.y);
+    if(!path.length){setTimeout(step,250);return}
+    animateAlongPath(e,path,()=>{
+      log(names[e.type]+"沿地形路線接近"+names[target.type]+"。");
+      if(target.alive&&distance(e,target.x,target.y)<=e.range)damage(e,target);
+      setTimeout(step,300);
+    });
+  }
+  setTimeout(step,300);
+}
 document.getElementById("end").onclick=enemyTurn;document.getElementById("reset").onclick=setup;
 function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();setup();
 function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
