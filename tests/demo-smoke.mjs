@@ -21,6 +21,8 @@ try {
 
   await page.goto("http://127.0.0.1:4173/demo3d.html", { waitUntil: "networkidle" });
   await page.waitForSelector("#viewport canvas");
+  if (!(await page.locator("#battleResult").isHidden())) throw new Error("Battle result should be hidden at battle start.");
+  await page.locator("#resultRestart").count();
   await page.locator("#cameraReset").click();
   await page.waitForFunction(() => {
     const canvas = document.querySelector("#viewport canvas");
