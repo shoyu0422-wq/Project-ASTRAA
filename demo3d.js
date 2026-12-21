@@ -146,7 +146,7 @@ function pickAt(e){
 }
 function stopOrbit(e){
   if(orbitPointer!==e.pointerId)return;
-  const wasTap=e.pointerType==="touch"&&Math.hypot(e.clientX-orbitStart.x,e.clientY-orbitStart.y)<8;
+  const wasTap=e.type==="pointerup"&&e.pointerType==="touch"&&Math.hypot(e.clientX-orbitStart.x,e.clientY-orbitStart.y)<8;
   orbitPointer=null;
   if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId);
   if(wasTap)pickAt(e);
