@@ -32,6 +32,7 @@ try {
   if (!(await page.locator("#guard").isDisabled())) throw new Error("Guard stance should only be available to the shield unit.");
   await page.locator("#command").click();
   if (await page.locator("#morale").innerText() !== "100") throw new Error("Morale command failed.");
+  if (await page.locator("#unitStatus").innerText() !== "行動已使用") throw new Error("Unit action status did not update after command.");
   if (!(await page.locator("#command").isDisabled())) throw new Error("Command should be once per battle.");
   await page.locator("#reset").click();
   if (await page.locator("#morale").innerText() !== "82") throw new Error("Reset did not restore morale.");
