@@ -28,6 +28,8 @@ try {
     const canvas = document.querySelector("#viewport canvas");
     return canvas && canvas.width > 0 && canvas.height > 0;
   });
+  if (await page.locator("#skill").innerText() !== "堅定號令") throw new Error("Hero combat trait did not render.");
+  if (await page.locator("#skillNote").innerText() !== "每場戰鬥一次，提升全隊士氣 18 點。") throw new Error("Hero combat trait description mismatch.");
   if (await page.locator("#name").innerText() !== "隊長・雷恩") {
     throw new Error("Initial selected unit did not render correctly.");
   }
