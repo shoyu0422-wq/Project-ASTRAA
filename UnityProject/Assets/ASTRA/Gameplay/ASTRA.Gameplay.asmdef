@@ -1,0 +1,14 @@
+{
+  "name": "ASTRA.Gameplay",
+  "rootNamespace": "ASTRA.Gameplay",
+  "references": ["ASTRA.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
