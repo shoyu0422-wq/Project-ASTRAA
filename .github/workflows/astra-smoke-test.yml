@@ -32,3 +32,10 @@ jobs:
           exit 1
       - name: Run browser smoke test
         run: node tests/run-smoke.cjs
+      - name: Upload failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-smoke-failure
+          path: artifacts/astra-smoke-failure.png
+          if-no-files-found: ignore
