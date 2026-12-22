@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const combatSource = await readFile(new URL("../demo3d.js", import.meta.url), "utf8");
-if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;onHit()}")) throw new Error("Combat damage must resolve at the attack hit frame.");
+if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;spawnImpactSparks(target);onHit()}")) throw new Error("Combat damage and impact sparks must resolve at the attack hit frame.");
 if (!combatSource.includes("playStrike(a,t,a.atk+bonus,()=>damage(a,t))")) throw new Error("Allied attacks must defer damage until the hit frame.");
 if (!combatSource.includes("onHit=()=>{},onComplete=()=>{}")) throw new Error("Strike animation must expose a completion callback.");
 if (!combatSource.includes("onComplete();")) throw new Error("Strike completion callback must run after cleanup.");
