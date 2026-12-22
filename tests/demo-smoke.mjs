@@ -9,8 +9,15 @@ if (!combatSource.includes("onHit=()=>{},onComplete=()=>{}")) throw new Error("S
 if (!combatSource.includes("onComplete();")) throw new Error("Strike completion callback must run after cleanup.");
 if (!combatSource.includes("sprite.material.opacity=t<.5?0:")) throw new Error("Damage numbers must appear at impact, not before it.");
 if (combatSource.includes("setTimeout(step,460)")) throw new Error("Enemy actions must wait for strike animation completion.");
-if (combatSource.split("playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target))").length - 1 !== 2) throw new Error("Both enemy attack paths must defer damage until the hit frame.");
+if (combatSource.split("playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target),()=>setTimeout(step,160))").length - 1 !== 2) throw new Error("Both enemy attack paths must wait for strike completion.");
 if (!combatSource.includes("const lungeDistance=attacker.type===\"hero\"?.48:0;")) throw new Error("Hero strike must include a forward lunge.");
+const lungeFunction = combatSource.match(/function heroLungeOffset\\(t,distance\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+if (!lungeFunction) throw new Error("Hero lunge path function is missing.");
+const heroLungeOffset = new Function(`${lungeFunction}; return heroLungeOffset;`)();
+const lungeSamples = [0,.18,.34,.5,.63,.76,1].map(t => heroLungeOffset(t,.48));
+if (Math.abs(lungeSamples[0]) > 1e-9 || Math.abs(lungeSamples.at(-1)) > 1e-9) throw new Error("Hero lunge must start and finish on the original tile.");
+if (Math.abs(lungeSamples[3]-.48) > 1e-9) throw new Error("Hero lunge must reach the intended forward distance at impact.");
+if (lungeSamples[1] >= 0 || lungeSamples[3] <= lungeSamples[2] || lungeSamples[5] !== 0) throw new Error("Hero lunge preparation, advance, and recovery path is invalid.");
 if (!combatSource.includes("attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeDistance*lungeProgress);")) throw new Error("Hero lunge must animate the unit transform.");
 if (!combatSource.includes("attacker.group.position.copy(startPosition);")) throw new Error("Hero must recover to the original tactical tile after the strike.");
 if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
