@@ -321,7 +321,7 @@ function enemyTurn(){
       log(names[e.type]+"沿地形路線接近"+names[target.type]+"。");
       if(target.alive&&distance(e,target.x,target.y)<=e.range){
         const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
-        playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target),()=>setTimeout(step,160));
+        playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target,e.atk+elevationBonus,elevationBonus),()=>setTimeout(step,160));
       }else setTimeout(step,250);
     });
   }
