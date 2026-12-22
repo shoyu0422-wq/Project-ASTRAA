@@ -23,3 +23,14 @@
 
 /* Squad roster: reliable touch-first unit selection */
 .unit-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.roster-unit{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:8px 7px;text-align:left;background:#14232a;border:1px solid #40545b}.roster-unit span{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.roster-unit small{font-size:10px;color:#a8b8b7}.roster-unit i{font:700 12px Rajdhani;color:#e9d49e;font-style:normal}.roster-unit.is-selected{border-color:#e1bf75;background:linear-gradient(145deg,#4a402d,#24343a);box-shadow:inset 0 0 0 1px #e1bf7533}.roster-unit.is-down{opacity:.35;text-decoration:line-through}.roster-unit:disabled{cursor:default;opacity:.7}.roster-unit.is-down:disabled{opacity:.3}@media(max-width:480px){.unit-roster{gap:5px}.roster-unit{min-height:64px;padding:7px 5px}.roster-unit span{font-size:10px}}
+
+
+/* Tablet touch targets and readable squad controls */
+@media(min-width:481px) and (max-width:1100px){
+  .actions button{min-height:46px;font-size:13px}
+  .roster-unit{min-height:70px;padding:10px 9px}
+  .roster-unit span{font-size:12px}
+  .roster-unit small{font-size:11px}
+  .card{padding:14px}
+  .log #log{max-height:180px}
+}
