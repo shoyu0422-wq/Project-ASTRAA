@@ -11,7 +11,7 @@ if (!combatSource.includes("sprite.material.opacity=t<.5?0:")) throw new Error("
 if (combatSource.includes("setTimeout(step,460)")) throw new Error("Enemy actions must wait for strike animation completion.");
 if (combatSource.split("playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target),()=>setTimeout(step,160))").length - 1 !== 2) throw new Error("Both enemy attack paths must wait for strike completion.");
 if (!combatSource.includes("const lungeDistance=attacker.type===\"hero\"?.48:0;")) throw new Error("Hero strike must include a forward lunge.");
-const lungeFunction = combatSource.match(/function heroLungeOffset\\(t,distance\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+const lungeFunction = combatSource.match(/function heroLungeOffset\(t,distance\)\{[\s\S]*?\n\}/)?.[0];
 if (!lungeFunction) throw new Error("Hero lunge path function is missing.");
 const heroLungeOffset = new Function(`${lungeFunction}; return heroLungeOffset;`)();
 const lungeSamples = [0,.18,.34,.5,.63,.76,1].map(t => heroLungeOffset(t,.48));
