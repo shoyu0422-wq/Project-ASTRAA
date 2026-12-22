@@ -185,7 +185,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   }
   requestAnimationFrame(tick);
 }
-function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t));update();return true}
+function attack(a,t){if(!a||!t||over||phase!=="ally"||busy||activeAnimations>0||a.team!=="ally"||!a.alive||!t.alive||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t));update();return true}
 function animateAlongPath(u,path,done=()=>{}){
   if(!path.length){done();return}
   busy=true;update();
@@ -203,7 +203,7 @@ function animateAlongPath(u,path,done=()=>{}){
   next();
 }
 function move(u,x,y){
-  if(u.moved||u.acted||at(x,y))return false;
+  if(!u||over||phase!=="ally"||busy||activeAnimations>0||u.team!=="ally"||!u.alive||u!==selected||u.moved||u.acted||at(x,y))return false;
   const path=findPath(u,x,y);if(!path.length)return false;
   u.moved=true;
   animateAlongPath(u,path,()=>{log(names[u.type]+"沿安全路線移動至（"+(x+1)+", "+(y+1)+"）。");update()});
