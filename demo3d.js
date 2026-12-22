@@ -278,4 +278,12 @@ function enemyTurn(){
 }
 document.getElementById("end").onclick=enemyTurn;document.getElementById("reset").onclick=setup;document.getElementById("resultRestart").onclick=setup;
 function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener("resize",resize);resize();setup();
+
+if(new URLSearchParams(location.search).has("test")){
+  window.__ASTRA_TEST__={
+    prepareHeroStrike(){const hero=units.find(u=>u.type==="hero"),target=units.find(u=>u.team==="enemy"&&u.type==="wolf");hero.x=6;hero.y=2;hero.group.position.copy(pos(hero.x,hero.y));hero.group.position.y=.11+heights[hero.y][hero.x]*.06;selected=hero;update();return {hp:target.hp,x:hero.group.position.x,y:hero.group.position.y,z:hero.group.position.z}},
+    strike(){const hero=units.find(u=>u.type==="hero"),target=units.find(u=>u.team==="enemy"&&u.type==="wolf");return attack(hero,target)},
+    state(){const hero=units.find(u=>u.type==="hero"),target=units.find(u=>u.team==="enemy"&&u.type==="wolf");return {heroHp:hero.hp,targetHp:target.hp,heroPosition:{x:hero.group.position.x,y:hero.group.position.y,z:hero.group.position.z},acted:hero.acted,activeAnimations}}
+  };
+}
 function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
