@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASTRA 3D Battle Smoke Test</title>
+<style>
+body{margin:0;padding:24px;background:#101820;color:#edf1ec;font:16px system-ui,sans-serif}
+h1{font-size:22px}#summary{padding:12px;background:#1b2931;border:1px solid #3a4d55}
+.pass{color:#8bd6a4}.fail{color:#ff9387}li{margin:8px 0}iframe{position:absolute;width:1px;height:1px;left:-10px;top:-10px;border:0}
+</style>
+</head>
+<body>
+<h1>Project ASTRA / 3D 戰鬥冒煙測試</h1>
+<p id="summary">正在載入戰鬥原型…</p>
+<ol id="results"></ol>
+<iframe id="battle" title="ASTRA battle test frame" src="../demo3d.html?test"></iframe>
+<script>
+const summary=document.getElementById("summary");
+const results=document.getElementById("results");
+function report(name,ok,detail=""){
+  const item=document.createElement("li");
+  item.className=ok?"pass":"fail";
+  item.textContent=(ok?"PASS ":"FAIL ")+name+(detail?"："+detail:"");
+  results.append(item);
+  return ok;
+}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+(async()=>{
+  const frame=document.getElementById("battle");
+  try{
+    await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error("戰鬥頁載入逾時")),15000);
+      frame.addEventListener("load",()=>{clearTimeout(timer);resolve()},{once:true});
+    });
+    const api=frame.contentWindow.__ASTRA_TEST__;
+    if(!api)throw new Error("找不到 __ASTRA_TEST__ 測試介面，請確認網址含有 ?test");
+    const prepared=api.prepareHeroStrike();
+    report("雷恩與敵軍進入有效攻擊距離",prepared.x!==undefined&&prepared.hp>0);
+    const accepted=api.strike();
+    report("攻擊指令成功啟動",accepted===true);
+    await wait(850);
+    const state=api.state();
+    report("敵方生命值確實下降",state.targetHp<prepared.hp,"攻擊前 "+prepared.hp+"，攻擊後 "+state.targetHp);
+    report("雷恩本回合已消耗行動",state.acted===true);
+    report("雷恩模型與武器仍存在",state.swordPresent===true);
+    report("攻擊動畫結束並解除動畫鎖",state.activeAnimations===0,"目前動畫數 "+state.activeAnimations);
+    summary.textContent="測試完成。請查看各項結果；此頁只驗證核心攻擊流程，不代表完整遊戲驗收。";
+  }catch(error){
+    report("測試執行",false,error.message);
+    summary.textContent="測試未能完成，請先確認 Three.js CDN 與網路連線。";
+  }
+})();
+</script>
+</body>
+</html>
