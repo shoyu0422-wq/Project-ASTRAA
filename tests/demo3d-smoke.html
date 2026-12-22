@@ -31,10 +31,23 @@ function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
   try{
     await new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(new Error("戰鬥頁載入逾時")),15000);
-      frame.addEventListener("load",()=>{clearTimeout(timer);resolve()},{once:true});
+      frame.addEventListener("load",()=>resolve(),{once:true});
+      frame.addEventListener("error",()=>reject(new Error("戰鬥頁載入失敗")),{once:true});
+      if(frame.contentDocument?.readyState==="complete")resolve();
     });
-    const api=frame.contentWindow.__ASTRA_TEST__;
-    if(!api)throw new Error("找不到 __ASTRA_TEST__ 測試介面，請確認網址含有 ?test");
+    const api=await new Promise((resolve,reject)=>{
+      const started=Date.now();
+      const poll=()=>{
+        try{
+          const candidate=frame.contentWindow.__ASTRA_TEST__;
+          if(candidate){clearTimeout(timer);resolve(candidate);return}
+        }catch(error){reject(error);return}
+        if(Date.now()-started>=15000){reject(new Error("等待 Three.js 與測試介面初始化逾時"));return}
+        setTimeout(poll,100);
+      };
+      const timer=setTimeout(()=>reject(new Error("等待測試介面逾時")),15000);
+      poll();
+    });
     const prepared=api.prepareHeroStrike();
     report("雷恩與敵軍進入有效攻擊距離",prepared.x!==undefined&&prepared.hp>0);
     const accepted=api.strike();
