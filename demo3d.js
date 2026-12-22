@@ -113,6 +113,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   const start=attacker.group.rotation.y;
   const sword=attacker.group.userData.sword,swordStart=sword?sword.rotation.z:0;
   const targetScale=target.group.scale.clone();
+  const targetRotation=target.group.rotation.clone();
   const targetPosition=target.group.position.clone();
   const recoilDirection=new THREE.Vector3(targetPosition.x-attacker.group.position.x,0,targetPosition.z-attacker.group.position.z).normalize();
   const facing=Math.atan2(target.x-attacker.x,target.y-attacker.y);
@@ -161,6 +162,8 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     target.group.scale.set(targetScale.x*(1+impact*.16),targetScale.y*(1-impact*.11),targetScale.z*(1+impact*.16));
     const recoil=t>=.5&&t<.82?.12*Math.sin((t-.5)/.32*Math.PI):0;
     target.group.position.copy(targetPosition).addScaledVector(recoilDirection,recoil);
+    target.group.rotation.z=targetRotation.z+(t>=.5&&t<.82?-.22*Math.sin((t-.5)/.32*Math.PI):0);
+    target.group.rotation.x=targetRotation.x+(t>=.5&&t<.82?.08*Math.sin((t-.5)/.32*Math.PI):0);
     flash.intensity=t<.5?0:3*(1-t);
     sprite.position.y+=.006;
     sprite.material.opacity=t<.5?0:Math.min(1,(t-.5)*12)*(1-t);
@@ -171,6 +174,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
       attacker.group.rotation.y=facing;
       if(sword)sword.rotation.z=swordStart;
       target.group.scale.copy(targetScale);
+      target.group.rotation.copy(targetRotation);
       target.group.position.copy(targetPosition);
       scene.remove(arc,flash,sprite);
       if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
