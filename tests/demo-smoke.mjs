@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const combatSource = await readFile(new URL("../demo3d.js", import.meta.url), "utf8");
-if (!combatSource.includes("if(!hitApplied&&t>=.48){hitApplied=true;onHit()}")) throw new Error("Combat damage must resolve at the attack hit frame.");
+if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;onHit()}")) throw new Error("Combat damage must resolve at the attack hit frame.");
 if (!combatSource.includes("playStrike(a,t,a.atk+bonus,()=>damage(a,t))")) throw new Error("Allied attacks must defer damage until the hit frame.");
 if (combatSource.split("playStrike(e,target,elevationBonus,()=>damage(e,target))").length - 1 !== 2) throw new Error("Both enemy attack paths must defer damage until the hit frame.");
 if (!combatSource.includes("const lungeDistance=attacker.type===\"hero\"?.48:0;")) throw new Error("Hero strike must include a forward lunge.");
