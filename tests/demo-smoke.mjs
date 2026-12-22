@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 const combatSource = await readFile(new URL("../demo3d.js", import.meta.url), "utf8");
 if (!combatSource.includes("if(!hitApplied&&t>=.48){hitApplied=true;onHit()}")) throw new Error("Combat damage must resolve at the attack hit frame.");
 if (!combatSource.includes("playStrike(a,t,a.atk+bonus,()=>damage(a,t))")) throw new Error("Allied attacks must defer damage until the hit frame.");
-if ((combatSource.match(/playStrike\\(e,target,e\\.atk\\+elevationBonus,\\(\\)=>damage\\(e,target\\)\\)/g) || []).length !== 2) throw new Error("Both enemy attack paths must defer damage until the hit frame.");
+if (combatSource.split("playStrike(e,target,elevationBonus,()=>damage(e,target))").length - 1 !== 2) throw new Error("Both enemy attack paths must defer damage until the hit frame.");
 
 const server = spawn("python", ["-m", "http.server", "4173"], {
   stdio: "ignore",
