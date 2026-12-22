@@ -49,9 +49,9 @@ function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
       poll();
     });
     const prepared=api.prepareHeroStrike();
-    report("雷恩與敵軍進入有效攻擊距離",prepared.x!==undefined&&prepared.hp>0);
+    report("雷恩與敵軍進入有效攻擊距離",prepared.distance<=prepared.range,"距離 "+prepared.distance+"，射程 "+prepared.range);
     const accepted=api.strike();
-    report("攻擊指令成功啟動",accepted===true);
+    report("攻擊指令成功啟動",accepted===true);\n    const duplicate=api.strike();\n    report("動畫期間拒絕重複攻擊",duplicate===false);
     await wait(850);
     const state=api.state();
     report("敵方生命值確實下降",state.targetHp<prepared.hp,"攻擊前 "+prepared.hp+"，攻擊後 "+state.targetHp);
