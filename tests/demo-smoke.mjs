@@ -6,6 +6,10 @@ const combatSource = await readFile(new URL("../demo3d.js", import.meta.url), "u
 if (!combatSource.includes("if(!hitApplied&&t>=.48){hitApplied=true;onHit()}")) throw new Error("Combat damage must resolve at the attack hit frame.");
 if (!combatSource.includes("playStrike(a,t,a.atk+bonus,()=>damage(a,t))")) throw new Error("Allied attacks must defer damage until the hit frame.");
 if (combatSource.split("playStrike(e,target,elevationBonus,()=>damage(e,target))").length - 1 !== 2) throw new Error("Both enemy attack paths must defer damage until the hit frame.");
+if (!combatSource.includes("const lungeDistance=attacker.type===\"hero\"?.48:0;")) throw new Error("Hero strike must include a forward lunge.");
+if (!combatSource.includes("attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeDistance*lungeProgress);")) throw new Error("Hero lunge must animate the unit transform.");
+if (!combatSource.includes("attacker.group.position.copy(startPosition);")) throw new Error("Hero must recover to the original tactical tile after the strike.");
+if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
 
 const server = spawn("python", ["-m", "http.server", "4173"], {
   stdio: "ignore",
