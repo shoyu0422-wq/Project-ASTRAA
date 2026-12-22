@@ -1,6 +1,8 @@
 const { chromium } = require("playwright");
+const fs = require("node:fs");
 
 (async () => {
+  fs.mkdirSync("artifacts", { recursive: true });
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const failures = [];
@@ -13,11 +15,15 @@ const { chromium } = require("playwright");
     await page.waitForFunction(() => document.querySelector("#summary")?.textContent.includes("測試完成") || document.querySelector("#summary")?.textContent.includes("測試未能完成"), { timeout: 30000 });
     const report = await page.locator("#results").innerText();
     console.log(report);
+    if (failures.length) console.error("Browser errors:", failures.join(" | "));
     if (report.includes("FAIL")) throw new Error("ASTRA smoke test reported a failure");
     if (!report.includes("敵方生命值確實下降") || !report.includes("攻擊動畫結束並解除動畫鎖")) {
       throw new Error("Expected combat assertions were not reported");
     }
     if (failures.length) throw new Error("Browser errors: " + failures.join(" | "));
+  } catch (error) {
+    await page.screenshot({ path: "artifacts/astra-smoke-failure.png", fullPage: true }).catch(() => {});
+    throw error;
   } finally {
     await browser.close();
   }
