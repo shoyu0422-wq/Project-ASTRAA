@@ -64,7 +64,7 @@ function findPath(unit,x,y){
 }
 function drawHighlights(){cellMeshes.forEach(t=>{const {x,y}=t.userData,h=heights[y][x],enemy=at(x,y);let c=groundM[h].color.clone();if(phase==="ally"&&selected.alive){if(!selected.moved&&!selected.acted&&!enemy&&movementCosts(selected).has(x+","+y))c.lerp(new THREE.Color(0x3e9ec9),.42);if(enemy?.team==="enemy"&&!selected.acted&&distance(selected,x,y)<=selected.range)c.lerp(new THREE.Color(0xd85c52),.48)}t.material.color.copy(c)});units.forEach(u=>{u.ring.material.color.set(u===selected?0xffe39a:u.team==="ally"?0x4da6c8:0xb65c50)})}
 function damage(a,t){const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0,raw=a.atk+bonus,d=t.guarding?Math.max(1,Math.ceil(raw*.5)):raw;t.hp=Math.max(0,t.hp-d);if(t.guarding){t.guarding=false;log(names[t.type]+"以防禦架勢承受攻擊，傷害減半。")}log(names[a.type]+"攻擊"+names[t.type]+"，造成 "+d+" 點傷害"+(bonus?"（高地優勢）":"")+"。");if(t.hp===0){t.alive=false;t.group.visible=false;log(names[t.type]+"失去戰力。");if(t.team==="ally"&&t.type!=="hero"){morale=Math.max(0,morale-22);log("傭兵倒下，部隊士氣下降。");if(morale===0){units.filter(u=>u.team==="ally"&&u.type!=="hero"&&u.alive).forEach(u=>{u.alive=false;u.group.visible=false;log(names[u.type]+"士氣崩潰，撤離戰場！")})}}if(t.type==="hero"){over=true;log("隊長倒下！戰鬥失敗。英雄可於戰後復原。")}if(!units.some(u=>u.alive&&u.team==="enemy")){over=true;log("敵軍全數撤退，戰鬥勝利！")}}update()}
-function playStrike(attacker,target,amount){
+function playStrike(attacker,target,amount,onHit=()=>{}){
   activeAnimations++;update();
   const start=attacker.group.rotation.y;
   const targetScale=target.group.scale.clone();
@@ -94,11 +94,11 @@ function playStrike(attacker,target,amount){
   const c=canvas.getContext("2d");c.font="bold 76px sans-serif";c.textAlign="center";c.lineWidth=9;c.strokeStyle="#10212b";c.strokeText("-"+amount,128,88);c.fillStyle="#fff0b5";c.fillText("-"+amount,128,88);
   const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.copy(target.group.position);sprite.position.y+=1.9;sprite.scale.set(1.15,.58,1);scene.add(sprite);
-  const born=performance.now();
-  function tick(now){const t=Math.min(1,(now-born)/430);const turn=Math.min(1,t*4);attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.85;arc.scale.setScalar(.7+t*.75);arc.material.opacity=1-t;if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}const impact=Math.max(0,1-Math.abs(t-.48)/.18);target.group.scale.set(targetScale.x*(1+impact*.13),targetScale.y*(1-impact*.09),targetScale.z*(1+impact*.13));flash.intensity=3*(1-t);sprite.position.y+=.006;sprite.material.opacity=1-t;if(t<1)requestAnimationFrame(tick);else{attacker.group.rotation.y=facing;target.group.scale.copy(targetScale);scene.remove(arc,flash,sprite);if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose();activeAnimations=Math.max(0,activeAnimations-1);update()}}
+  const born=performance.now();let hitApplied=false;
+  function tick(now){const t=Math.min(1,(now-born)/430);const turn=Math.min(1,t*4);attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.85;arc.scale.setScalar(.7+t*.75);arc.material.opacity=1-t;if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}const impact=Math.max(0,1-Math.abs(t-.48)/.18);target.group.scale.set(targetScale.x*(1+impact*.13),targetScale.y*(1-impact*.09),targetScale.z*(1+impact*.13));flash.intensity=3*(1-t);sprite.position.y+=.006;sprite.material.opacity=1-t;if(!hitApplied&&t>=.48){hitApplied=true;onHit()}if(t<1)requestAnimationFrame(tick);else{attacker.group.rotation.y=facing;target.group.scale.copy(targetScale);scene.remove(arc,flash,sprite);if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose();activeAnimations=Math.max(0,activeAnimations-1);update()}}
   requestAnimationFrame(tick);
 }
-function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;playStrike(a,t,a.atk+bonus);damage(a,t);a.acted=true;update();return true}
+function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.y]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t));update();return true}
 function animateAlongPath(u,path,done=()=>{}){
   if(!path.length){done();return}
   busy=true;update();
@@ -216,8 +216,7 @@ function enemyTurn(){
     if(!Number.isFinite(routeCostToAdjacent(e,target))){log(names[e.type]+"找不到可通行的接敵路線。");setTimeout(step,250);return}
     if(distance(e,target.x,target.y)<=e.range){
       const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
-      playStrike(e,target,e.atk+elevationBonus);
-      damage(e,target);
+      playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target));
       setTimeout(step,460);return;
     }
     const reachable=movementCosts(e);let best=null;
@@ -236,8 +235,7 @@ function enemyTurn(){
       log(names[e.type]+"沿地形路線接近"+names[target.type]+"。");
       if(target.alive&&distance(e,target.x,target.y)<=e.range){
         const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
-        playStrike(e,target,e.atk+elevationBonus);
-        damage(e,target);
+        playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target));
       }
       setTimeout(step,460);
     });
