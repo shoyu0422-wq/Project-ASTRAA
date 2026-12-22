@@ -20,7 +20,7 @@ if (Math.abs(lungeSamples[4]-.48) > 1e-9) throw new Error("Hero lunge must reach
 if (lungeSamples[1] >= 0 || lungeSamples[4] <= lungeSamples[3] || lungeSamples[6] !== 0) throw new Error("Hero lunge preparation, advance, and recovery path is invalid.");
 if (!combatSource.includes("attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeOffset);")) throw new Error("Hero lunge must animate the unit transform.");
 if (!combatSource.includes("attacker.group.position.copy(startPosition);")) throw new Error("Hero must recover to the original tactical tile after the strike.");
-if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
+if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;spawnImpactSparks(target);onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
 
 const server = spawn("python", ["-m", "http.server", "4173"], {
   stdio: "ignore",
