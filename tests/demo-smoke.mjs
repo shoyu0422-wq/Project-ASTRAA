@@ -25,6 +25,8 @@ if (!combatSource.includes("g.userData={...g.userData,kind:\"unit\"}")) throw ne
 if (!combatSource.includes("target.group.rotation.z=targetRotation.z+(t>=.5&&t<.82?")) throw new Error("Strike impact must visibly rotate the target in a hit reaction.");
 if (!combatSource.includes("target.group.rotation.copy(targetRotation);")) throw new Error("Target rotation must be restored after the hit reaction.");
 if (!combatSource.includes("arc.rotation.z=-.25+(t<.68?-.9*Math.sin")) throw new Error("Sword energy arc must sweep during the strike.");
+if (!combatSource.includes('over||phase!=="ally"||busy||activeAnimations>0||a.team!=="ally"||!a.alive||!t.alive')) throw new Error("Attack actions must reject invalid battle states and defeated units.");
+if (!combatSource.includes('over||phase!=="ally"||busy||activeAnimations>0||u.team!=="ally"||!u.alive||u!==selected')) throw new Error("Movement must reject invalid battle states and non-selected units.");
 if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;spawnImpactSparks(target);onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
 
 const server = spawn("python", ["-m", "http.server", "4173"], {
