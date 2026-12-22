@@ -95,7 +95,38 @@ function playStrike(attacker,target,amount,onHit=()=>{}){
   const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.copy(target.group.position);sprite.position.y+=1.9;sprite.scale.set(1.15,.58,1);scene.add(sprite);
   const born=performance.now();let hitApplied=false;
-  function tick(now){const t=Math.min(1,(now-born)/430);const turn=Math.min(1,t*4);attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.85;arc.scale.setScalar(.7+t*.75);arc.material.opacity=1-t;if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}const impact=Math.max(0,1-Math.abs(t-.48)/.18);target.group.scale.set(targetScale.x*(1+impact*.13),targetScale.y*(1-impact*.09),targetScale.z*(1+impact*.13));flash.intensity=3*(1-t);sprite.position.y+=.006;sprite.material.opacity=1-t;if(!hitApplied&&t>=.48){hitApplied=true;onHit()}if(t<1)requestAnimationFrame(tick);else{attacker.group.rotation.y=facing;target.group.scale.copy(targetScale);scene.remove(arc,flash,sprite);if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose();activeAnimations=Math.max(0,activeAnimations-1);update()}}
+  const startPosition=attacker.group.position.clone();
+  const lungeDirection=new THREE.Vector3(target.group.position.x-startPosition.x,0,target.group.position.z-startPosition.z).normalize();
+  const lungeDistance=attacker.type==="hero"?.48:0;
+  function tick(now){
+    const t=Math.min(1,(now-born)/620);
+    const turn=Math.min(1,t*3.2);
+    attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.9;
+    let lungeProgress=0;
+    if(t<.18)lungeProgress=-.07*Math.sin(t/.18*Math.PI);
+    else if(t<.5){const p=(t-.18)/.32;lungeProgress=p*p*(3-2*p)}
+    else if(t<.76){const p=(t-.5)/.26;lungeProgress=1-p*p*(3-2*p)}
+    attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeDistance*lungeProgress);
+    arc.scale.setScalar(.7+t*.75);
+    arc.material.opacity=1-t;
+    if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}
+    const impact=Math.max(0,1-Math.abs(t-.5)/.16);
+    target.group.scale.set(targetScale.x*(1+impact*.16),targetScale.y*(1-impact*.11),targetScale.z*(1+impact*.16));
+    flash.intensity=3*(1-t);
+    sprite.position.y+=.006;
+    sprite.material.opacity=1-t;
+    if(!hitApplied&&t>=.5){hitApplied=true;onHit()}
+    if(t<1)requestAnimationFrame(tick);
+    else{
+      attacker.group.position.copy(startPosition);
+      attacker.group.rotation.y=facing;
+      target.group.scale.copy(targetScale);
+      scene.remove(arc,flash,sprite);
+      if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+      arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose();
+      activeAnimations=Math.max(0,activeAnimations-1);update();
+    }
+  }
   requestAnimationFrame(tick);
 }
 function attack(a,t){if(!a||!t||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t));update();return true}
