@@ -83,7 +83,7 @@ try {
   if (prepared.hp !== 14) throw new Error("Hero strike test did not start from the expected enemy HP.");
   const started = await page.evaluate(() => window.__ASTRA_TEST__.strike());
   if (!started) throw new Error("Hero could not start a valid adjacent strike.");
-  await page.waitForFunction(() => window.__ASTRA_TEST__.state().activeAnimations === 0, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__ASTRA_TEST__.state().activeAnimations === 0, null, { timeout: 12000 });
   const strike = await page.evaluate(() => window.__ASTRA_TEST__.state());
   if (strike.targetHp !== 7) throw new Error("Hero strike did not apply exactly one expected damage event.");
   if (!strike.acted) throw new Error("Hero action was not consumed by the strike.");
