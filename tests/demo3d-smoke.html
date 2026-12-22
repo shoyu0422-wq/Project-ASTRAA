@@ -60,9 +60,12 @@ async function waitForAnimationEnd(api,timeout=5000){
     const prepared=api.prepareHeroStrike();
     report("雷恩與敵軍進入有效攻擊距離",prepared.distance<=prepared.range,"距離 "+prepared.distance+"，射程 "+prepared.range);
     const accepted=api.strike();
-    report("攻擊指令成功啟動",accepted===true);\n    const duplicate=api.strike();\n    report("動畫期間拒絕重複攻擊",duplicate===false);
-    await wait(850);
-    const state=api.state();
+    report("攻擊指令成功啟動",accepted===true);
+    const during=api.state();
+    report("攻擊期間動畫鎖已啟動",during.activeAnimations>0,"目前動畫數 "+during.activeAnimations);
+    const duplicate=api.strike();
+    report("動畫期間拒絕重複攻擊",duplicate===false);
+    const state=await waitForAnimationEnd(api);
     report("敵方生命值確實下降",state.targetHp<prepared.hp,"攻擊前 "+prepared.hp+"，攻擊後 "+state.targetHp);
     report("雷恩本回合已消耗行動",state.acted===true);
     report("雷恩模型與武器仍存在",state.swordPresent===true);
