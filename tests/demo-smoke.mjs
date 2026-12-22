@@ -56,8 +56,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#turn")?.textContent === "03", { timeout: 15000 });
   await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("沿地形路線接近"), { timeout: 15000 });
   if (await page.locator("#allyCount").innerText() !== "3") throw new Error("Allied force count changed without a unit defeat.");
-  if (errors.length) throw new Error(errors.join("
-"));
+  if (errors.length) throw new Error(errors.join("\n"));
 
   console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and terrain-aware enemy movement was logged.");
 } finally {
