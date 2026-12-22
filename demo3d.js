@@ -155,8 +155,9 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     const lungeOffset=heroLungeOffset(t,lungeDistance);
     attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeOffset);
     if(lungeDistance>0&&afterimageFrames.length&&t>=afterimageFrames[0]){afterimageFrames.shift();spawnLungeAfterimage(attacker.group)}
-    arc.scale.setScalar(.7+t*.75);
-    arc.material.opacity=t<.28?0:Math.min(1,(t-.28)*5)*(1-t);
+    arc.scale.setScalar(.62+t*.9);
+    arc.rotation.z=-.25+(t<.68?-.9*Math.sin(Math.max(0,(t-.22)/.46)*Math.PI):0);
+    arc.material.opacity=t<.22?0:Math.min(1,(t-.22)*6)*(1-t);
     if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}
     const impact=Math.max(0,1-Math.abs(t-.5)/.16);
     target.group.scale.set(targetScale.x*(1+impact*.16),targetScale.y*(1-impact*.11),targetScale.z*(1+impact*.16));
