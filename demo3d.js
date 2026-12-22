@@ -75,6 +75,8 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   activeAnimations++;update();
   const start=attacker.group.rotation.y;
   const targetScale=target.group.scale.clone();
+  const targetPosition=target.group.position.clone();
+  const recoilDirection=new THREE.Vector3(targetPosition.x-attacker.group.position.x,0,targetPosition.z-attacker.group.position.z).normalize();
   const facing=Math.atan2(target.x-attacker.x,target.y-attacker.y);
   const arcMat=new THREE.MeshStandardMaterial({color:0x8edfff,emissive:0x2c9ed8,emissiveIntensity:2.8,transparent:true,opacity:.95});
   const arc=new THREE.Mesh(new THREE.TorusGeometry(.52,.045,8,28,Math.PI*1.3),arcMat);
@@ -117,6 +119,8 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}
     const impact=Math.max(0,1-Math.abs(t-.5)/.16);
     target.group.scale.set(targetScale.x*(1+impact*.16),targetScale.y*(1-impact*.11),targetScale.z*(1+impact*.16));
+    const recoil=t>=.5&&t<.82?.12*Math.sin((t-.5)/.32*Math.PI):0;
+    target.group.position.copy(targetPosition).addScaledVector(recoilDirection,recoil);
     flash.intensity=t<.5?0:3*(1-t);
     sprite.position.y+=.006;
     sprite.material.opacity=t<.5?0:Math.min(1,(t-.5)*12)*(1-t);
@@ -126,6 +130,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
       attacker.group.position.copy(startPosition);
       attacker.group.rotation.y=facing;
       target.group.scale.copy(targetScale);
+      target.group.position.copy(targetPosition);
       scene.remove(arc,flash,sprite);
       if(projectile){scene.remove(projectile);projectile.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
       arc.geometry.dispose();arc.material.dispose();texture.dispose();sprite.material.dispose();
