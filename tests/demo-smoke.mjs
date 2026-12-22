@@ -86,6 +86,7 @@ try {
   await page.waitForFunction(() => window.__ASTRA_TEST__.state().activeAnimations === 0, null, { timeout: 12000 });
   const strike = await page.evaluate(() => window.__ASTRA_TEST__.state());
   if (strike.targetHp !== 7) throw new Error("Hero strike did not apply exactly one expected damage event.");
+  if (!strike.swordPresent) throw new Error("Hero sword model was not created for the strike animation.");
   if (!strike.acted) throw new Error("Hero action was not consumed by the strike.");
   if (Math.abs(strike.heroPosition.x - prepared.x) > 0.001 || Math.abs(strike.heroPosition.y - prepared.y) > 0.001 || Math.abs(strike.heroPosition.z - prepared.z) > 0.001) throw new Error("Hero did not return to the original position after the lunge.");
 
