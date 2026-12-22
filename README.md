@@ -32,6 +32,10 @@ The 3D demo is a browser-based visual and interaction study. It is not the produ
 
 The production game is being structured as a Unity + C# modular monolith with explicit Core, Gameplay, Presentation and Infrastructure boundaries. The browser demos are disposable validation sandboxes; only tested rules and design learnings are candidates for porting.
 
+## Browser smoke test
+
+Open `tests/demo3d-smoke.html` from the same static web host as `demo3d.html` to run a browser-based smoke test of the hero strike flow. It checks attack acceptance, enemy HP reduction, action consumption, retained weapon model, and animation-lock cleanup. The test requires internet access for the Three.js CDN and is a focused smoke test, not full gameplay validation.
+
 ## Local preview
 
 Serve the repository root with any static HTTP server, then open `demo3d.html`. For example:
