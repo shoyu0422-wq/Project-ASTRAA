@@ -26,6 +26,15 @@ function report(name,ok,detail=""){
   return ok;
 }
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+async function waitForAnimationEnd(api,timeout=5000){
+  const started=Date.now();
+  while(Date.now()-started<timeout){
+    const state=api.state();
+    if(state.activeAnimations===0)return state;
+    await wait(50);
+  }
+  throw new Error("攻擊動畫在五秒內未解除鎖定");
+}
 (async()=>{
   const frame=document.getElementById("battle");
   try{
