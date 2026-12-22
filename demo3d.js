@@ -64,6 +64,13 @@ function findPath(unit,x,y){
 }
 function drawHighlights(){cellMeshes.forEach(t=>{const {x,y}=t.userData,h=heights[y][x],enemy=at(x,y);let c=groundM[h].color.clone();if(phase==="ally"&&selected.alive){if(!selected.moved&&!selected.acted&&!enemy&&movementCosts(selected).has(x+","+y))c.lerp(new THREE.Color(0x3e9ec9),.42);if(enemy?.team==="enemy"&&!selected.acted&&distance(selected,x,y)<=selected.range)c.lerp(new THREE.Color(0xd85c52),.48)}t.material.color.copy(c)});units.forEach(u=>{u.ring.material.color.set(u===selected?0xffe39a:u.team==="ally"?0x4da6c8:0xb65c50)})}
 function damage(a,t){const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0,raw=a.atk+bonus,d=t.guarding?Math.max(1,Math.ceil(raw*.5)):raw;t.hp=Math.max(0,t.hp-d);if(t.guarding){t.guarding=false;log(names[t.type]+"以防禦架勢承受攻擊，傷害減半。")}log(names[a.type]+"攻擊"+names[t.type]+"，造成 "+d+" 點傷害"+(bonus?"（高地優勢）":"")+"。");if(t.hp===0){t.alive=false;t.group.visible=false;log(names[t.type]+"失去戰力。");if(t.team==="ally"&&t.type!=="hero"){morale=Math.max(0,morale-22);log("傭兵倒下，部隊士氣下降。");if(morale===0){units.filter(u=>u.team==="ally"&&u.type!=="hero"&&u.alive).forEach(u=>{u.alive=false;u.group.visible=false;log(names[u.type]+"士氣崩潰，撤離戰場！")})}}if(t.type==="hero"){over=true;log("隊長倒下！戰鬥失敗。英雄可於戰後復原。")}if(!units.some(u=>u.alive&&u.team==="enemy")){over=true;log("敵軍全數撤退，戰鬥勝利！")}}update()}
+function heroLungeOffset(t,distance){
+  let progress=0;
+  if(t<.18)progress=-.07*Math.sin(t/.18*Math.PI);
+  else if(t<.5){const p=(t-.18)/.32;progress=p*p*(3-2*p)}
+  else if(t<.76){const p=(t-.5)/.26;progress=1-p*p*(3-2*p)}
+  return distance*progress;
+}
 function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   activeAnimations++;update();
   const start=attacker.group.rotation.y;
@@ -103,11 +110,8 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     const t=Math.min(1,(now-born)/620);
     const turn=Math.min(1,t*3.2);
     attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.9;
-    let lungeProgress=0;
-    if(t<.18)lungeProgress=-.07*Math.sin(t/.18*Math.PI);
-    else if(t<.5){const p=(t-.18)/.32;lungeProgress=p*p*(3-2*p)}
-    else if(t<.76){const p=(t-.5)/.26;lungeProgress=1-p*p*(3-2*p)}
-    attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeDistance*lungeProgress);
+    const lungeOffset=heroLungeOffset(t,lungeDistance);
+    attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeOffset);
     arc.scale.setScalar(.7+t*.75);
     arc.material.opacity=t<.28?0:Math.min(1,(t-.28)*5)*(1-t);
     if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}
