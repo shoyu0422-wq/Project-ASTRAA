@@ -77,6 +77,18 @@ try {
   await page.waitForFunction(() => document.querySelector("#turn")?.textContent === "03", { timeout: 15000 });
   await page.waitForFunction(() => document.querySelector("#log")?.textContent.includes("沿地形路線接近"), { timeout: 15000 });
   if (await page.locator("#allyCount").innerText() !== "3") throw new Error("Allied force count changed without a unit defeat.");
+  await page.goto("http://127.0.0.1:4173/demo3d.html?test=1", { waitUntil: "networkidle" });
+  await page.waitForSelector("#viewport canvas");
+  const prepared = await page.evaluate(() => window.__ASTRA_TEST__.prepareHeroStrike());
+  if (prepared.hp !== 14) throw new Error("Hero strike test did not start from the expected enemy HP.");
+  const started = await page.evaluate(() => window.__ASTRA_TEST__.strike());
+  if (!started) throw new Error("Hero could not start a valid adjacent strike.");
+  await page.waitForFunction(() => window.__ASTRA_TEST__.state().activeAnimations === 0, { timeout: 5000 });
+  const strike = await page.evaluate(() => window.__ASTRA_TEST__.state());
+  if (strike.targetHp !== 7) throw new Error("Hero strike did not apply exactly one expected damage event.");
+  if (!strike.acted) throw new Error("Hero action was not consumed by the strike.");
+  if (Math.abs(strike.heroPosition.x - prepared.x) > 0.001 || Math.abs(strike.heroPosition.y - prepared.y) > 0.001 || Math.abs(strike.heroPosition.z - prepared.z) > 0.001) throw new Error("Hero did not return to the original position after the lunge.");
+
   if (errors.length) throw new Error(errors.join("\n"));
 
   console.log("3D demo smoke test passed: WebGL canvas rendered, morale command/reset worked, enemy turns completed, and terrain-aware enemy movement was logged.");
