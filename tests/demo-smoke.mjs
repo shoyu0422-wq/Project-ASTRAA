@@ -24,6 +24,7 @@ if (!combatSource.includes('if(key==="unit"||value?.isObject3D)')) throw new Err
 if (!combatSource.includes("g.userData={...g.userData,kind:\"unit\"}")) throw new Error("Hero sword reference must survive unit metadata initialization.");
 if (!combatSource.includes("target.group.rotation.z=targetRotation.z+(t>=.5&&t<.82?")) throw new Error("Strike impact must visibly rotate the target in a hit reaction.");
 if (!combatSource.includes("target.group.rotation.copy(targetRotation);")) throw new Error("Target rotation must be restored after the hit reaction.");
+if (!combatSource.includes("arc.rotation.z=-.25+(t<.68?-.9*Math.sin")) throw new Error("Sword energy arc must sweep during the strike.");
 if (!combatSource.includes("if(!hitApplied&&t>=.5){hitApplied=true;spawnImpactSparks(target);onHit()}")) throw new Error("Strike damage must resolve once at the lunge impact frame.");
 
 const server = spawn("python", ["-m", "http.server", "4173"], {
