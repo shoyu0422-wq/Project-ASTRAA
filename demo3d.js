@@ -63,7 +63,7 @@ function findPath(unit,x,y){
   return path;
 }
 function drawHighlights(){cellMeshes.forEach(t=>{const {x,y}=t.userData,h=heights[y][x],enemy=at(x,y);let c=groundM[h].color.clone();if(phase==="ally"&&selected.alive){if(!selected.moved&&!selected.acted&&!enemy&&movementCosts(selected).has(x+","+y))c.lerp(new THREE.Color(0x3e9ec9),.42);if(enemy?.team==="enemy"&&!selected.acted&&distance(selected,x,y)<=selected.range)c.lerp(new THREE.Color(0xd85c52),.48)}t.material.color.copy(c)});units.forEach(u=>{u.ring.material.color.set(u===selected?0xffe39a:u.team==="ally"?0x4da6c8:0xb65c50)})}
-function damage(a,t){const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0,raw=a.atk+bonus,d=t.guarding?Math.max(1,Math.ceil(raw*.5)):raw;t.hp=Math.max(0,t.hp-d);if(t.guarding){t.guarding=false;log(names[t.type]+"以防禦架勢承受攻擊，傷害減半。")}log(names[a.type]+"攻擊"+names[t.type]+"，造成 "+d+" 點傷害"+(bonus?"（高地優勢）":"")+"。");if(t.hp===0){t.alive=false;t.group.visible=false;log(names[t.type]+"失去戰力。");if(t.team==="ally"&&t.type!=="hero"){morale=Math.max(0,morale-22);log("傭兵倒下，部隊士氣下降。");if(morale===0){units.filter(u=>u.team==="ally"&&u.type!=="hero"&&u.alive).forEach(u=>{u.alive=false;u.group.visible=false;log(names[u.type]+"士氣崩潰，撤離戰場！")})}}if(t.type==="hero"){over=true;log("隊長倒下！戰鬥失敗。英雄可於戰後復原。")}if(!units.some(u=>u.alive&&u.team==="enemy")){over=true;log("敵軍全數撤退，戰鬥勝利！")}}update()}
+function damage(a,t,raw=a.atk+(heights[a.y][a.x]>heights[t.y][t.x]?1:0),bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0){const d=t.guarding?Math.max(1,Math.ceil(raw*.5)):raw;t.hp=Math.max(0,t.hp-d);if(t.guarding){t.guarding=false;log(names[t.type]+"以防禦架勢承受攻擊，傷害減半。")}log(names[a.type]+"攻擊"+names[t.type]+"，造成 "+d+" 點傷害"+(bonus?"（高地優勢）":"")+"。");if(t.hp===0){t.alive=false;t.group.visible=false;log(names[t.type]+"失去戰力。");if(t.team==="ally"&&t.type!=="hero"){morale=Math.max(0,morale-22);log("傭兵倒下，部隊士氣下降。");if(morale===0){units.filter(u=>u.team==="ally"&&u.type!=="hero"&&u.alive).forEach(u=>{u.alive=false;u.group.visible=false;log(names[u.type]+"士氣崩潰，撤離戰場！")})}}if(t.type==="hero"){over=true;log("隊長倒下！戰鬥失敗。英雄可於戰後復原。")}if(!units.some(u=>u.alive&&u.team==="enemy")){over=true;log("敵軍全數撤退，戰鬥勝利！")}}update()}
 function heroLungeOffset(t,distance){
   let progress=0;
   if(t<.18)progress=-.07*Math.sin(t/.18*Math.PI);
@@ -185,7 +185,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   }
   requestAnimationFrame(tick);
 }
-function attack(a,t){if(!a||!t||over||phase!=="ally"||busy||activeAnimations>0||a.team!=="ally"||!a.alive||!t.alive||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t));update();return true}
+function attack(a,t){if(!a||!t||over||phase!=="ally"||busy||activeAnimations>0||a.team!=="ally"||!a.alive||!t.alive||a.acted||t.team!=="enemy"||distance(a,t.x,t.y)>a.range)return false;const bonus=heights[a.y][a.x]>heights[t.y][t.x]?1:0;a.acted=true;playStrike(a,t,a.atk+bonus,()=>damage(a,t,a.atk+bonus,bonus));update();return true}
 function animateAlongPath(u,path,done=()=>{}){
   if(!path.length){done();return}
   busy=true;update();
@@ -303,7 +303,7 @@ function enemyTurn(){
     if(!Number.isFinite(routeCostToAdjacent(e,target))){log(names[e.type]+"找不到可通行的接敵路線。");setTimeout(step,250);return}
     if(distance(e,target.x,target.y)<=e.range){
       const elevationBonus=heights[e.y][e.x]>heights[target.y][target.x]?1:0;
-      playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target),()=>setTimeout(step,160));return;
+      playStrike(e,target,e.atk+elevationBonus,()=>damage(e,target,e.atk+elevationBonus,elevationBonus),()=>setTimeout(step,160));return;
     }
     const reachable=movementCosts(e);let best=null;
     for(const [key,cost] of reachable){
