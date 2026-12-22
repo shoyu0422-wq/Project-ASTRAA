@@ -90,6 +90,24 @@ function spawnLungeAfterimage(source,life=260){
   }
   requestAnimationFrame(fade);
 }
+function spawnImpactSparks(target){
+  const origin=target.group.position.clone();origin.y+=.95;
+  const directions=[[-1,.2,-.4],[-.7,.8,.2],[-.25,-.1,.9],[.15,.65,-.8],[.55,.3,.7],[.85,-.2,-.3],[.25,.95,.15],[-.9,.45,.1]];
+  const particles=directions.map((d,i)=>{
+    const material=new THREE.MeshBasicMaterial({color:i%2?0x63cfff:0xe9fbff,transparent:true,opacity:1});
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(i%3===0?.055:.035,6,6),material);
+    mesh.position.copy(origin);scene.add(mesh);
+    return {mesh,material,velocity:new THREE.Vector3(d[0],d[1],d[2]).normalize().multiplyScalar(.55+(i%3)*.12)};
+  });
+  const born=performance.now();
+  function animateSparks(now){
+    const p=Math.min(1,(now-born)/260);
+    particles.forEach(({mesh,material,velocity})=>{mesh.position.copy(origin).addScaledVector(velocity,p);mesh.position.y+=.12*Math.sin(p*Math.PI);material.opacity=1-p});
+    if(p<1)requestAnimationFrame(animateSparks);
+    else particles.forEach(({mesh,material})=>{scene.remove(mesh);mesh.geometry.dispose();material.dispose()});
+  }
+  requestAnimationFrame(animateSparks);
+}
 function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   activeAnimations++;update();
   const start=attacker.group.rotation.y;
@@ -144,7 +162,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     flash.intensity=t<.5?0:3*(1-t);
     sprite.position.y+=.006;
     sprite.material.opacity=t<.5?0:Math.min(1,(t-.5)*12)*(1-t);
-    if(!hitApplied&&t>=.5){hitApplied=true;onHit()}
+    if(!hitApplied&&t>=.5){hitApplied=true;spawnImpactSparks(target);onHit()}
     if(t<1)requestAnimationFrame(tick);
     else{
       attacker.group.position.copy(startPosition);
