@@ -71,6 +71,25 @@ function heroLungeOffset(t,distance){
   else if(t<.76){const p=(t-.5)/.26;progress=1-p*p*(3-2*p)}
   return distance*progress;
 }
+function spawnLungeAfterimage(source,life=260){
+  const ghost=source.clone(true),materials=[];
+  ghost.traverse(o=>{
+    if(!o.isMesh)return;
+    const original=Array.isArray(o.material)?o.material:[o.material];
+    const translucent=original.map(m=>{const next=new THREE.MeshBasicMaterial({color:0x55cfff,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});materials.push(next);return next});
+    o.material=Array.isArray(o.material)?translucent:translucent[0];
+    o.castShadow=false;o.receiveShadow=false;
+  });
+  scene.add(ghost);
+  const born=performance.now();
+  function fade(now){
+    const p=Math.min(1,(now-born)/life);
+    materials.forEach(m=>m.opacity=.34*(1-p));
+    if(p<1)requestAnimationFrame(fade);
+    else{scene.remove(ghost);materials.forEach(m=>m.dispose())}
+  }
+  requestAnimationFrame(fade);
+}
 function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   activeAnimations++;update();
   const start=attacker.group.rotation.y;
@@ -103,7 +122,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
   const c=canvas.getContext("2d");c.font="bold 76px sans-serif";c.textAlign="center";c.lineWidth=9;c.strokeStyle="#10212b";c.strokeText("-"+amount,128,88);c.fillStyle="#fff0b5";c.fillText("-"+amount,128,88);
   const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.copy(target.group.position);sprite.position.y+=1.9;sprite.scale.set(1.15,.58,1);scene.add(sprite);
-  const born=performance.now();let hitApplied=false;
+  const born=performance.now();let hitApplied=false;const afterimageFrames=[.27,.39,.51];
   sprite.material.opacity=0;flash.intensity=0;
   const startPosition=attacker.group.position.clone();
   const lungeDirection=new THREE.Vector3(target.group.position.x-startPosition.x,0,target.group.position.z-startPosition.z).normalize();
@@ -114,6 +133,7 @@ function playStrike(attacker,target,amount,onHit=()=>{},onComplete=()=>{}){
     attacker.group.rotation.y=start+(facing-start)*turn+Math.sin(t*Math.PI)*.9;
     const lungeOffset=heroLungeOffset(t,lungeDistance);
     attacker.group.position.copy(startPosition).addScaledVector(lungeDirection,lungeOffset);
+    if(lungeDistance>0&&afterimageFrames.length&&t>=afterimageFrames[0]){afterimageFrames.shift();spawnLungeAfterimage(attacker.group)}
     arc.scale.setScalar(.7+t*.75);
     arc.material.opacity=t<.28?0:Math.min(1,(t-.28)*5)*(1-t);
     if(projectile){const flight=Math.min(1,t*1.35);projectile.position.lerpVectors(projectile.userData.from,projectile.userData.to,flight);projectile.position.y+=Math.sin(flight*Math.PI)*.42}
